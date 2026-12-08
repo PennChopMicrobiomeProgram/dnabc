@@ -45,30 +45,24 @@ class BarcodeAssigner(object):
                     self._barcodes[error_bc] = s
 
     def _error_barcodes(self, barcode):
-        # If the number of mismatches is set to 0, there will be no
-        # error barcodes. Immediately stop the iteration.
-        if self.mismatches == 0:
-            return
-        # Each item in idx_sets is a set of indices where mismatches
-        # should occur.
-        idx_sets = itertools.combinations(range(len(barcode)), self.mismatches)
-        for idx_set in idx_sets:
-            # Change to list because strings are immutable
-            bc_ns = list(barcode)
-            bc_acgt = list(barcode)
-            # Replace the base at each mismatch position with an
-            # ambiguous base specifying all possibilities BUT the one
-            # we see.
-            for idx in idx_set:
-                # Replace with "N" at the mismatch position
-                bc_ns[idx] = "N"
-                # Replace with an ambiguous base that will be expanded later
-                bc_acgt[idx] = AMBIGUOUS_BASES_COMPLEMENT[bc_acgt[idx]]
-            yield "".join(bc_ns)
-            # Expand to all possibilities for mismatching at this
-            # particular set of positions
-            for error_bc in deambiguate(bc_acgt):
-                yield error_bc
+        # Yield every barcode with 1 up to self.mismatches mismatches.
+        # If the number of mismatches is set to 0, there are no error
+        # barcodes.
+        for n in range(1, self.mismatches + 1):
+            # Each item in idx_sets is a set of indices where mismatches
+            # should occur.
+            idx_sets = itertools.combinations(range(len(barcode)), n)
+            for idx_set in idx_sets:
+                # At each mismatch position, the base can be any base
+                # BUT the one we see, or "N".
+                choices = list(barcode)
+                for idx in idx_set:
+                    other_bases = AMBIGUOUS_BASES[
+                        AMBIGUOUS_BASES_COMPLEMENT[barcode[idx]]
+                    ]
+                    choices[idx] = other_bases + "N"
+                for error_bc in itertools.product(*choices):
+                    yield "".join(error_bc)
 
     def assign(self, seq):
         sample = self._barcodes.get(seq)

@@ -50,6 +50,34 @@ class BarcodeAssignerTests(unittest.TestCase):
         self.assertEqual(a.unassigned_counts, Counter({"GTCAAAT": 1}))
         self.assertEqual(a.read_counts, {"Abc": 2, "unassigned": 1})
 
+    def test_error_barcodes_two_mismatches(self):
+        # With up to 2 mismatches, every other 2-base barcode over
+        # A, C, G, T and N is within 2 mismatches of "AG".
+        a = BarcodeAssigner([], mismatches=2)
+        obs = list(a._error_barcodes("AG"))
+        exp = set(x + y for x in "ACGTN" for y in "ACGTN") - set(["AG"])
+        self.assertEqual(set(obs), exp)
+        self.assertEqual(len(obs), len(exp))
+
+    def test_two_mismatches(self):
+        s = MockSample("Abc", "ACCTGAC")
+        a = BarcodeAssigner([s], mismatches=2, revcomp=True)
+
+        # 0 mismatches
+        self.assertEqual(a.assign("GTCAGGT"), s)
+        # 1 mismatch
+        self.assertEqual(a.assign("GTCAAGT"), s)
+        self.assertEqual(a.assign("GTCANGT"), s)
+        # 2 mismatches
+        self.assertEqual(a.assign("GTCAAAT"), s)
+        self.assertEqual(a.assign("GTCANNT"), s)
+        self.assertEqual(a.assign("GTCAANT"), s)
+        self.assertEqual(a.read_counts, {"Abc": 6, "unassigned": 0})
+
+        # 3 mismatches
+        self.assertEqual(a.assign("GTCAAAA"), None)
+        self.assertEqual(a.read_counts, {"Abc": 6, "unassigned": 1})
+
     def test_most_common_unassigned(self):
         s = MockSample("Abc", "ACCTGAC")
         a = BarcodeAssigner([s])
