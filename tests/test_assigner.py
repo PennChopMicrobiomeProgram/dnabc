@@ -10,6 +10,16 @@ from src.dnabc.assigner import (
 MockRead = namedtuple("Read", "seq")
 MockSample = namedtuple("Sample", "name barcode")
 
+def test_one_mismatch_found():
+    """
+    Check that a barcode with one mismatch is assigned
+    when mismatches=2.
+    """
+    s = MockSample("mysample", "ACCTGAC")
+    a = BarcodeAssigner([s], mismatches = 2, revcomp = False)
+    print(a._barcodes)
+    print("ACCTAAC" in a._barcodes)
+    assert a.assign("ACCTAAC") == s # should end GAC
 
 class BarcodeAssignerTests(unittest.TestCase):
     def test_error_barcodes(self):
