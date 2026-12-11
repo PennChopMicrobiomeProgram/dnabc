@@ -12,10 +12,7 @@ MockSample = namedtuple("Sample", "name barcode")
 
 
 def test_one_mismatch_found():
-    """
-    Check that a barcode with one mismatch is assigned
-    when mismatches=2.
-    """
+    """Barcodes with 1 mismatch should be assigned when mismatches=2."""
     s = MockSample("mysample", "ACCTGAC")
     a = BarcodeAssigner([s], mismatches=2, revcomp=False)
     assert a.assign("ACCTAAC") == s  # should end GAC
